@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="id" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Katalog Destinasi | Desa Wisata Munggu</title>
+    
+    <link rel="icon" type="image/x-icon" href="images/favicon.ico">
+    <link rel="shortcut icon" type="image/x-icon" href="images/favicon.ico">
+
+    <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="js/tailwind-config.js"></script>
+</head>
+<body class="bg-slate-50 text-slate-900 dark:bg-[#0a0a0a] dark:text-white transition-colors duration-500 overflow-x-hidden">
+
+    <div id="navbar-placeholder"></div>
+
+    <header class="pt-40 pb-16 px-6 max-w-7xl mx-auto text-center">
+        <span class="text-munggu-gold font-bold tracking-widest uppercase text-xs mb-4 block">Eksplorasi Spasial</span>
+        <h1 class="text-5xl md:text-7xl font-serif font-bold mb-6 text-munggu-green dark:text-white">Katalog Destinasi.</h1>
+        <p class="text-lg opacity-60 max-w-2xl mx-auto leading-relaxed">Direktori komprehensif pariwisata Desa Munggu berbasis Community Based Tourism. Data diverifikasi dan diurutkan berdasarkan kredibilitas wisatawan.</p>
+    </header>
+
+    <section class="pb-24 px-6 max-w-7xl mx-auto relative min-h-[50vh]">
+        
+        <div id="filter-container" class="flex flex-wrap justify-center gap-3 mb-16">
+            </div>
+
+        <div id="loading-indicator" class="flex flex-col justify-center items-center py-20">
+            <i class="fa-solid fa-circle-notch fa-spin text-4xl text-munggu-gold mb-4"></i>
+            <p class="text-sm font-bold opacity-60 uppercase tracking-widest">Membaca Data CSV...</p>
+        </div>
+
+        <div id="destination-grid" class="grid md:grid-cols-2 lg:grid-cols-3 gap-8 hidden">
+            </div>
+
+        <div id="empty-state" class="hidden flex-col items-center justify-center py-20 text-center opacity-50">
+            <i class="fa-solid fa-box-open text-6xl mb-4"></i>
+            <p class="font-bold">Tidak ada destinasi pada kategori ini.</p>
+        </div>
+    </section>
+
+    <div id="footer-placeholder"></div>
+
+    <script src="js/components.js"></script>
+
+    <script>
+        let globalData = [];
+        let activeCategory = 'Semua Destinasi';
+
+        function parseCSVLine(text) {
+            let ret = [], keep = false, token = '';
+            for (let i = 0; i < text.length; i++) {
+                let c = text[i];
+                if (c === '"') { keep = !keep; }
+                else if (c === ',' && !keep) { ret.push(token.trim()); token = ''; }
+                else { token += c; }
+            }
+            ret.push(token.trim());
+            return ret;
+        }
+
+        // FUNGSI UNTUK MENINGKATKAN RESOLUSI GAMBAR GOOGLE MAPS
+        function getHighResGoogleImage(url) {
+            if (url === 'Tidak ada gambar') {
+                return 'https://via.placeholder.com/800x600/121212/d4af37?text=Munggu+Tourism';
+            }
+            let cleanUrl = url.replace(/^"|"$/g, '');
+            // Jika URL berasal dari Google User Content, kita ubah parameter size (s/w/h)
+            // Contoh mengubah =s68-w400-h400 menjadi =w1024-h768
+            if (cleanUrl.includes('googleusercontent.com') || cleanUrl.includes('ggpht.com')) {
+                cleanUrl = cleanUrl.replace(/=s\d+-w\d+-h\d+/g, '=w1024-h768-p');
+                cleanUrl = cleanUrl.replace(/=w\d+-h\d+/g, '=w1024-h768-p');
+            }
+            return cleanUrl;
+        }
+
+        async function fetchAndProcessData() {
+            try {
+                const response = await fetch('Wisata_Munggu.csv');
+                if (!response.ok) throw new Error('File CSV tidak ditemukan.');
+                
+                const csvText = await response.text();
+                const lines = csvText.split('\n');
+                
+                for (let i = 1; i < lines.length; i++) {
+                    if (!lines[i].trim()) continue;
+                    
+                    const row = parseCSVLine(lines[i]);
+                    if (row.length >= 8) {
+                        globalData.push({
+                            nama: row[0].replace(/^"|"$/g, ''),
+                            kategori: row[1],
+                            rating: parseFloat(row[2]) || 0,
+                            ulasan: parseInt(row[3]) || 0,
+                            gambar: getHighResGoogleImage(row[6]), // Terapkan peningkat resolusi di sini
+                            link: row[7].replace(/^"|"$/g, '')
+                        });
+                    }
+                }
+
+                globalData.sort((a, b) => {
+                    if (b.rating !== a.rating) return b.rating - a.rating;
+                    return b.ulasan - a.ulasan;
+                });
+
+                document.getElementById('loading-indicator').classList.add('hidden');
+                document.getElementById('destination-grid').classList.remove('hidden');
+                
+                generateFilterButtons();
+                renderCards(globalData);
+
+            } catch (error) {
+                document.getElementById('loading-indicator').innerHTML = `
+                    <i class="fa-solid fa-triangle-exclamation text-4xl text-red-500 mb-4"></i>
+                    <p class="font-bold text-red-500">Gagal Memuat Data.</p>
+                    <p class="text-sm opacity-60 mt-2">Pastikan Anda menjalankan website ini menggunakan Local Web Server.</p>
+                `;
+                console.error("Kesalahan Komputasi:", error);
+            }
+        }
+
+        function generateFilterButtons() {
+            const categories = ['Semua Destinasi', ...new Set(globalData.map(item => item.kategori))];
+            const filterContainer = document.getElementById('filter-container');
+            
+            filterContainer.innerHTML = categories.map(cat => `
+                <button onclick="applyFilter('${cat}')" 
+                        class="filter-btn px-6 py-2.5 font-bold text-xs uppercase tracking-widest rounded-full transition-all duration-300 border 
+                        ${cat === 'Semua Destinasi' ? 'bg-munggu-green text-white border-munggu-green dark:bg-munggu-gold dark:text-black dark:border-munggu-gold shadow-lg opacity-100' : 'bg-transparent border-gray-300 dark:border-zinc-700 hover:border-munggu-green dark:hover:border-munggu-gold opacity-70 hover:opacity-100'}">
+                    ${cat}
+                </button>
+            `).join('');
+        }
+
+        window.applyFilter = function(kategoriDipilih) {
+            activeCategory = kategoriDipilih;
+            
+            document.querySelectorAll('.filter-btn').forEach(btn => {
+                if (btn.innerText.trim() === kategoriDipilih.toUpperCase()) {
+                    btn.className = 'filter-btn px-6 py-2.5 font-bold text-xs uppercase tracking-widest rounded-full transition-all duration-300 border bg-munggu-green text-white border-munggu-green dark:bg-munggu-gold dark:text-black dark:border-munggu-gold shadow-lg opacity-100';
+                } else {
+                    btn.className = 'filter-btn px-6 py-2.5 font-bold text-xs uppercase tracking-widest rounded-full transition-all duration-300 border bg-transparent border-gray-300 dark:border-zinc-700 hover:border-munggu-green dark:hover:border-munggu-gold opacity-70 hover:opacity-100';
+                }
+            });
+
+            const filteredData = kategoriDipilih === 'Semua Destinasi' 
+                ? globalData 
+                : globalData.filter(item => item.kategori === kategoriDipilih);
+            
+            renderCards(filteredData);
+        };
+
+        function renderCards(data) {
+            const grid = document.getElementById('destination-grid');
+            const emptyState = document.getElementById('empty-state');
+            
+            if (data.length === 0) {
+                grid.classList.add('hidden');
+                emptyState.classList.remove('hidden');
+                emptyState.classList.add('flex');
+                return;
+            }
+
+            grid.classList.remove('hidden');
+            emptyState.classList.add('hidden');
+            emptyState.classList.remove('flex');
+
+            grid.innerHTML = data.map(dest => {
+                let iconClass = "fa-map-pin";
+                if (dest.kategori.includes("Pantai") || dest.kategori.includes("Bahari")) iconClass = "fa-water";
+                if (dest.kategori.includes("Religi") || dest.kategori.includes("Budaya")) iconClass = "fa-vihara";
+                if (dest.kategori.includes("Wellness")) iconClass = "fa-spa";
+                if (dest.kategori.includes("Sport") || dest.kategori.includes("Aktivitas")) iconClass = "fa-person-snowboarding";
+
+                // LAZY LOADING DITAMBAHKAN DI SINI (loading="lazy")
+                return `
+                    <div class="group bg-white dark:bg-zinc-900 rounded-[2rem] overflow-hidden shadow-sm border border-gray-100 dark:border-zinc-800 transition-all hover:shadow-2xl hover:-translate-y-2 flex flex-col">
+                        <div class="relative h-60 overflow-hidden bg-gray-200 dark:bg-black">
+                            <img src="${dest.gambar}" loading="lazy" alt="${dest.nama}" class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700">
+                            
+                            <div class="absolute top-4 right-4 bg-white/90 dark:bg-black/90 backdrop-blur-md px-4 py-1.5 rounded-full text-xs font-bold shadow-md">
+                                <i class="fa-solid ${iconClass} text-munggu-gold mr-2"></i>${dest.kategori}
+                            </div>
+                        </div>
+                        <div class="p-8 flex-grow flex flex-col justify-between">
+                            <div>
+                                <h3 class="text-2xl font-serif font-bold dark:text-white leading-tight mb-4">${dest.nama}</h3>
+                                
+                                <div class="flex items-center mb-6">
+                                    <div class="flex text-munggu-gold text-sm mr-3">
+                                        ${[1,2,3,4,5].map(star => `<i class="fa-${star <= Math.round(dest.rating) ? 'solid' : 'regular'} fa-star"></i>`).join('')}
+                                    </div>
+                                    <span class="font-bold text-gray-900 dark:text-white text-lg mr-2">${dest.rating.toFixed(1)}</span>
+                                    <span class="text-xs font-bold opacity-50 uppercase tracking-widest">(${dest.ulasan} Ulasan)</span>
+                                </div>
+                            </div>
+                            
+                            <a href="${dest.link}" target="_blank" rel="noopener noreferrer" class="flex items-center justify-center w-full py-3 px-6 rounded-full border border-gray-200 dark:border-zinc-700 font-bold text-sm tracking-wide hover:bg-munggu-green hover:text-white hover:border-munggu-green dark:hover:bg-munggu-gold dark:hover:text-black dark:hover:border-munggu-gold transition-colors">
+                                Lihat di Peta <i class="fa-solid fa-arrow-right-long ml-3"></i>
+                            </a>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        fetchAndProcessData();
+    </script>
+</body>
+</html>

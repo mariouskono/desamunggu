@@ -1,0 +1,30 @@
+<nav class="fixed top-6 left-1/2 -translate-x-1/2 w-[90%] max-w-7xl z-50">
+    <div class="bg-white/80 dark:bg-zinc-900/80 backdrop-blur-xl border border-gray-200 dark:border-white/10 rounded-full px-6 py-3 flex justify-between items-center shadow-xl transition-all">
+        <a href="index.html" class="font-serif text-xl font-bold tracking-tighter text-munggu-green dark:text-white">MUNGGU.</a>
+        
+        <div class="flex items-center space-x-4">
+            <button id="theme-toggle" class="w-10 h-10 rounded-full bg-zinc-100 dark:bg-zinc-800 flex items-center justify-center transition-colors">
+                <i class="fa-solid fa-moon" id="theme-icon"></i>
+            </button>
+            <button id="menu-toggle" class="w-10 h-10 rounded-full bg-munggu-green text-white flex items-center justify-center transition-transform hover:scale-105 shadow-md">
+                <i class="fa-solid fa-bars-staggered"></i>
+            </button>
+        </div>
+    </div>
+</nav>
+
+<div id="overlay-menu" class="fixed top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 w-[90%] max-w-[400px] bg-white/90 dark:bg-zinc-900/90 backdrop-blur-2xl border border-gray-200 dark:border-zinc-800 rounded-[2.5rem] p-8 opacity-0 pointer-events-none transition-all duration-400 z-[60] shadow-2xl scale-95">
+    <div class="flex justify-between items-center mb-8">
+        <span class="text-xs font-bold uppercase tracking-widest opacity-50">Navigasi Utama</span>
+        <button id="close-menu" class="w-8 h-8 flex items-center justify-center rounded-full bg-zinc-100 dark:bg-zinc-800 hover:text-munggu-gold transition-colors"><i class="fa-solid fa-xmark"></i></button>
+    </div>
+    <ul class="space-y-3 font-medium">
+        <li><a href="index.html" data-page="index.html" class="nav-link flex items-center p-4 rounded-2xl hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-all"><i class="fa-solid fa-house w-6 text-munggu-gold"></i> Beranda</a></li>
+        <li><a href="pemerintahan.html" data-page="pemerintahan.html" class="nav-link flex items-center p-4 rounded-2xl hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-all"><i class="fa-solid fa-landmark w-6 text-munggu-gold"></i> Pemerintahan</a></li>
+        <li><a href="destinasi.html" data-page="destinasi.html" class="nav-link flex items-center p-4 rounded-2xl hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-all"><i class="fa-solid fa-map-location-dot w-6 text-munggu-gold"></i> Katalog Destinasi</a></li>
+        <li><a href="warisan.html" data-page="warisan.html" class="nav-link flex items-center p-4 rounded-2xl hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-all"><i class="fa-solid fa-khanda w-6 text-munggu-gold"></i> Warisan Budaya</a></li>
+        <li><a href="ekonomi.html" data-page="ekonomi.html" class="nav-link flex items-center p-4 rounded-2xl hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-all"><i class="fa-solid fa-store w-6 text-munggu-gold"></i> UMKM & Kuliner</a></li>
+        <li><a href="fasilitas.html" data-page="fasilitas.html" class="nav-link flex items-center p-4 rounded-2xl hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-all"><i class="fa-solid fa-hospital w-6 text-munggu-gold"></i> Fasilitas Publik</a></li>
+    </ul>
+</div>
+<div id="menu-backdrop" class="fixed inset-0 bg-black/40 backdrop-blur-sm z-[55] opacity-0 pointer-events-none transition-opacity duration-300"></div>
